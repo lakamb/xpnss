@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Анализ расходов</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-inner">
+        <h1 class="logo">xpnss</h1>
+        <div class="url-bar">
+          <input
+            id="sheetsUrl"
+            type="text"
+            placeholder="Ссылка на Google Sheets..."
+            value="https://docs.google.com/spreadsheets/d/10HLZiQknTc6gQ3_pK3iHmz-Wy7Rc_Inw0dsFcJqBQQA/edit?usp=sharing"
+          />
+          <button id="btnLoad" class="btn btn-primary">Загрузить</button>
+          <button id="btnRefresh" class="btn btn-secondary" disabled>Обновить</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Loading / Error -->
+    <div id="statusBar" class="status-bar hidden"></div>
+
+    <!-- Filters -->
+    <section id="filtersSection" class="filters-section hidden">
+      <div class="filters-inner">
+        <div class="filter-group">
+          <label>Дата с</label>
+          <input type="date" id="filterFrom" />
+        </div>
+        <div class="filter-group">
+          <label>Дата по</label>
+          <input type="date" id="filterTo" />
+        </div>
+        <div class="filter-group filter-categories">
+          <label>Категории</label>
+          <div id="categoryChips" class="chips"></div>
+        </div>
+        <button id="btnReset" class="btn btn-ghost">Сбросить</button>
+      </div>
+    </section>
+
+    <!-- Main content -->
+    <main id="mainContent" class="main hidden">
+
+      <!-- KPI cards -->
+      <section class="kpi-row" id="kpiRow"></section>
+
+      <!-- Tabs -->
+      <nav class="tabs">
+        <button class="tab active" data-tab="summary">Сводка</button>
+        <button class="tab" data-tab="monthly">По месяцам</button>
+        <button class="tab" data-tab="cashflow">Cashflow</button>
+        <button class="tab" data-tab="charts">Графики</button>
+        <button class="tab" data-tab="analytics">Аналитика</button>
+      </nav>
+
+      <!-- Tab: Summary -->
+      <div class="tab-panel active" id="tab-summary">
+        <div class="panel-header">
+          <h2>Сводка по категориям</h2>
+        </div>
+        <div class="table-wrap">
+          <table id="summaryTable" class="data-table sortable">
+            <thead>
+              <tr>
+                <th data-col="category" class="sortable-col">Категория <span class="sort-icon"></span></th>
+                <th data-col="total" class="sortable-col num">Сумма <span class="sort-icon"></span></th>
+                <th data-col="avg" class="sortable-col num">Среднее/день <span class="sort-icon"></span></th>
+                <th data-col="days" class="sortable-col num">Дней с расходами <span class="sort-icon"></span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab: Monthly breakdown -->
+      <div class="tab-panel" id="tab-monthly">
+        <div class="panel-header">
+          <h2>Сводка по месяцам</h2>
+        </div>
+        <div class="table-wrap">
+          <table id="monthlyTable" class="data-table">
+            <thead>
+              <tr>
+                <th>Месяц</th>
+                <th>Категория</th>
+                <th class="num">Сумма</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab: Cashflow -->
+      <div class="tab-panel" id="tab-cashflow">
+        <div class="panel-header">
+          <h2>Cashflow по месяцам</h2>
+        </div>
+        <div class="table-wrap">
+          <table id="cashflowTable" class="data-table">
+            <thead>
+              <tr>
+                <th>Месяц</th>
+                <th class="num">Общие расходы</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="cashflowChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tab: Charts -->
+      <div class="tab-panel" id="tab-charts">
+        <div class="panel-header">
+          <h2>Графики</h2>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>Расходы по категориям</h3>
+            <div class="chart-wrap">
+              <canvas id="barChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3>Расходы по времени</h3>
+            <div class="chart-wrap">
+              <canvas id="lineTimeChart"></canvas>
+            </div>
+          </div>
+          <div class="chart-card chart-card--full">
+            <h3>Расходы по месяцам (по категориям)</h3>
+            <div class="chart-wrap">
+              <canvas id="lineMonthChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Analytics -->
+      <div class="tab-panel" id="tab-analytics">
+        <div class="panel-header">
+          <h2>Аналитика</h2>
+        </div>
+        <div class="analytics-grid">
+          <div class="analytics-card">
+            <h3>Топ-10 расходов</h3>
+            <div class="table-wrap">
+              <table id="topTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Дата</th>
+                    <th>Категория</th>
+                    <th class="num">Сумма</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="analytics-card">
+            <h3>Аномальные траты <span class="hint">(> 2× среднего)</span></h3>
+            <div class="table-wrap">
+              <table id="anomalyTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Дата</th>
+                    <th>Категория</th>
+                    <th class="num">Сумма</th>
+                    <th class="num">Среднее</th>
+                    <th class="num">Коэффициент</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Drill-down modal -->
+    <div id="drillModal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3 id="drillTitle"></h3>
+          <button class="modal-close" id="btnDrillClose">&times;</button>
+        </div>
+        <div class="table-wrap">
+          <table id="drillTable" class="data-table">
+            <thead>
+              <tr>
+                <th>Дата</th>
+                <th class="num">Сумма</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
